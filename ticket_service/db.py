@@ -18,6 +18,13 @@ class Ticket(Base):
     quantity: Mapped[int] = mapped_column()
 
 
+class Reservation(Base):
+    __tablename__ = "reservation"
+
+    id: Mapped[str] = mapped_column(primary_key=True)
+    ticket_id: Mapped[int] = mapped_column()
+
+
 DIR = Path(__file__).parent / "data"
 DIR.mkdir(exist_ok=True)
 engine = create_engine("sqlite:///data/data.db", echo=True)

@@ -17,6 +17,15 @@ class User(Base):
     balance: Mapped[int] = mapped_column()
 
 
+class Payment(Base):
+    __tablename__ = "payment"
+
+    id: Mapped[str] = mapped_column(primary_key=True)
+    user_id: Mapped[int] = mapped_column()
+    amount: Mapped[int] = mapped_column()
+    status: Mapped[str] = mapped_column()  # charged / refunded
+
+
 DIR = Path(__file__).parent / "data"
 DIR.mkdir(exist_ok=True)
 engine = create_engine("sqlite:///data/data.db", echo=True)
