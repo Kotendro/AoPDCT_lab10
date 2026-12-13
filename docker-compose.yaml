@@ -1,0 +1,25 @@
+services:
+  wallet:
+    build: ./wallet_service      
+    container_name: wallet_service
+    ports:
+      - "8001:8001"              
+    volumes:
+      - ./wallet_service/data:/app/data  
+
+  ticket:
+    build: ./ticket_service
+    container_name: ticket_service
+    ports:
+      - "8002:8002"              
+    volumes:
+      - ./ticket_service/data:/app/data  
+
+  gateway:
+    build: ./gateway
+    container_name: gateway
+    ports:
+      - "8003:8003"
+    depends_on:
+      - wallet
+      - ticket

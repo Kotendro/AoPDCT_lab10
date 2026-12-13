@@ -1,0 +1,72 @@
+from db import User, get_session
+from flask import Flask, request
+from sqlalchemy import select, update
+
+app = Flask(__name__)
+
+
+@app.get("/balance/<int:user_id>")
+def balance(user_id: int):
+    with get_session() as session:
+        statement = select(User).where(User.id == user_id)
+        user: User | None = session.scalars(statement).one_or_none()
+
+    if user is None:
+        return {"status": "error", "message": "User not found"}, 404
+    else:
+        return {"balance": user.balance}, 200
+
+
+@app.post("/debit")
+def debit():
+    data: dict = request.get_json()
+    try:
+        user_id = int(data["user_id"])
+        amount = int(data["amount"])
+    except:
+        return {"status": "error", "message": "Incorrect data"}, 404
+
+    with get_session() as session:
+        statement = select(User).where(User.id == user_id)
+        user: User | None = session.scalars(statement).one_or_none()
+        if user is None:
+            return {"status": "error", "message": "User not found"}, 404
+            
+        # Атомарная операция для избежания гонки
+        stmt = (
+            update(User)
+            .where(User.id == user_id, User.balance > 0)
+            .values(quantity=User.balance - amount)
+        )
+        res = session.execute(stmt).first()
+        session.commit()
+
+        if res is None:
+            return {"status": "error", "message": "Insufficient funds"}, 404
+
+    return {"status": "success"}, 200
+
+
+@app.post("/credit")
+def credit():
+    data: dict = request.get_json()
+    try:
+        user_id = int(data["user_id"])
+        amount = int(data["amount"])
+    except:
+        return {"status": "error", "message": "Incorrect data"}, 404
+
+    with get_session() as session:
+        statement = select(User).where(User.id == user_id)
+        user: User | None = session.scalars(statement).one_or_none()
+        if user is None:
+            return {"status": "error", "message": "User not found"}, 404
+
+        user.balance += amount
+        session.commit()
+
+    return {"status": "success"}, 200
+
+
+if __name__ == "__main__":
+    app.run(host="0.0.0.0", port=8001, debug=True)
