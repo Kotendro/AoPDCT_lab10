@@ -20,7 +20,7 @@ class User(Base):
 class Payment(Base):
     __tablename__ = "payment"
 
-    id: Mapped[str] = mapped_column(primary_key=True)
+    id: Mapped[str] = mapped_column(primary_key=True) # purchase_id
     user_id: Mapped[int] = mapped_column()
     amount: Mapped[int] = mapped_column()
     status: Mapped[str] = mapped_column()  # charged / refunded

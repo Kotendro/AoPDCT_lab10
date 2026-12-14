@@ -21,7 +21,7 @@ class Ticket(Base):
 class Reservation(Base):
     __tablename__ = "reservation"
 
-    id: Mapped[str] = mapped_column(primary_key=True)
+    id: Mapped[str] = mapped_column(primary_key=True) # purchase_id
     ticket_id: Mapped[int] = mapped_column()
 
 
@@ -51,7 +51,7 @@ def seed():
         session.add_all(
             [
                 Ticket(event_name="Concert", quantity=10),
-                Ticket(event_name="Theatre", quantity=5),
+                Ticket(event_name="Theatre", quantity=1),
             ]
         )
         session.commit()

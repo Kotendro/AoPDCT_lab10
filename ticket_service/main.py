@@ -10,12 +10,12 @@ app = Flask(__name__)
 @app.get("/available")
 def available():
     with get_session() as session:
-        statement = select(Ticket.event_name, Ticket.quantity)
+        statement = select(Ticket.id, Ticket.event_name, Ticket.quantity)
         tickets = session.execute(statement).all()
 
         return jsonify(
             [
-                {"event_name": row.event_name, "quantity": row.quantity}
+                {"id": row.id, "event_name": row.event_name, "quantity": row.quantity}
                 for row in tickets
             ]
         ), 200
@@ -78,4 +78,4 @@ def cancel():
 
 
 if __name__ == "__main__":
-    app.run(host="0.0.0.0", port=8002, debug=True)
+    app.run(host="0.0.0.0", port=8002, debug=False)

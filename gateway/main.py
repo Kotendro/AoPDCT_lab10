@@ -54,7 +54,7 @@ def purchase():
     for _ in range(2):
         try:
             buy_res = requests.post(
-                TICKET_SERVICE_URL__BUY, json=buy_payload, timeout=5
+                TICKET_SERVICE_URL__BUY, json=buy_payload, timeout=2
             )
             break
         except requests.RequestException:
@@ -65,7 +65,7 @@ def purchase():
             requests.post(
                 TICKET_SERVICE_URL__CANCEL,
                 json={"purchase_id": purchase_id},
-                timeout=5,
+                timeout=2,
             )
             set_status(purchase_id, "cancelled")
         except requests.RequestException:
@@ -85,27 +85,39 @@ def purchase():
         for _ in range(2):
             try:
                 debit_res = requests.post(
-                    WALLET_SERVICE_URL__DEBIT, json=debit_payload, timeout=5
+                    WALLET_SERVICE_URL__DEBIT, json=debit_payload, timeout=2
                 )
                 break
             except requests.RequestException:
                 pass
 
         if debit_res is None:  # wallet_service не ответил
+            refund_ok = False
+            cancel_ok = False
+
             try:
-                requests.post(
+                r = requests.post(
                     WALLET_SERVICE_URL__REFUND,
                     json={"purchase_id": purchase_id},
-                    timeout=5,
+                    timeout=2,
                 )
-                requests.post(
-                    TICKET_SERVICE_URL__CANCEL,
-                    json={"purchase_id": purchase_id},
-                    timeout=5,
-                )
-                set_status(purchase_id, "cancelled")
+                refund_ok = r.status_code == 200
             except requests.RequestException:
                 pass
+
+            try:
+                r = requests.post(
+                    TICKET_SERVICE_URL__CANCEL,
+                    json={"purchase_id": purchase_id},
+                    timeout=2,
+                )
+                cancel_ok = r.status_code == 200
+            except requests.RequestException:
+                pass
+
+            if refund_ok and cancel_ok:
+                set_status(purchase_id, "cancelled")
+
             return {"status": "error", "message": "Wallet is unavailable"}, 504
 
         if debit_res.status_code == 200:
@@ -129,19 +141,33 @@ def recover():
         purchases = session.scalars(statement).all()
 
     for purchase in purchases:
+        refund_ok = False
+        cancel_ok = False
+
         try:
-            requests.post(
-                WALLET_SERVICE_URL__REFUND, json={"purchase_id": purchase.id}, timeout=5
+            r = requests.post(
+                WALLET_SERVICE_URL__REFUND,
+                json={"purchase_id": purchase.id},
+                timeout=2,
             )
-            requests.post(
-                TICKET_SERVICE_URL__CANCEL, json={"purchase_id": purchase.id}, timeout=5
-            )
-            set_status(purchase.id, "cancelled")
+            refund_ok = r.status_code == 200
         except requests.RequestException:
-            # Как нибудь потом вернем, если уж не хотят
             pass
+
+        try:
+            r = requests.post(
+                TICKET_SERVICE_URL__CANCEL,
+                json={"purchase_id": purchase.id},
+                timeout=2,
+            )
+            cancel_ok = r.status_code == 200
+        except requests.RequestException:
+            pass
+
+        if refund_ok and cancel_ok:
+            set_status(purchase.id, "cancelled")
 
 
 if __name__ == "__main__":
     recover()
-    app.run(host="0.0.0.0", port=8003, debug=True)
+    app.run(host="0.0.0.0", port=8003, debug=False)
